@@ -70,7 +70,6 @@ pip install -r requirements.txt
 export CLICKHOUSE_HOST=localhost
 export CLICKHOUSE_USER=click
 export CLICKHOUSE_PASSWORD=click
-
 make all
 ```
 
