@@ -1,0 +1,46 @@
+version: 2
+
+sources:
+  - name: transactions_db
+    database: transactions_db
+    description: "Raw transaction data with fraud labels"
+    tables:
+      - name: transactions
+        description: "Financial transactions with fraud indicators"
+        columns:
+          - name: transaction_time
+            description: "Timestamp of the transaction"
+          - name: merch
+            description: "Merchant name"
+          - name: cat_id
+            description: "Transaction category ID"
+          - name: amount
+            description: "Transaction amount in USD"
+          - name: name_1
+            description: "Customer first name"
+          - name: name_2
+            description: "Customer last name"
+          - name: gender
+            description: "Customer gender (M/F)"
+          - name: street
+            description: "Customer street address"
+          - name: one_city
+            description: "Customer city"
+          - name: us_state
+            description: "US state code"
+          - name: post_code
+            description: "Postal code"
+          - name: lat
+            description: "Customer latitude"
+          - name: lon
+            description: "Customer longitude"
+          - name: population_city
+            description: "City population"
+          - name: jobs
+            description: "Customer occupation"
+          - name: merchant_lat
+            description: "Merchant latitude"
+          - name: merchant_lon
+            description: "Merchant longitude"
+          - name: target
+            description: "Fraud indicator (0=legitimate, 1=fraud)"

@@ -1,0 +1,142 @@
+version: 2
+
+models:
+  - name: mart_daily_state_metrics
+    description: "Daily aggregated metrics by US state"
+    columns:
+      - name: transaction_date
+        description: "Date of transactions"
+        data_tests:
+          - not_null
+      - name: state
+        description: "US state code"
+        data_tests:
+          - not_null
+      - name: transaction_count
+        description: "Number of transactions"
+        data_tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: fraud_rate
+        description: "Fraud rate percentage"
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - transaction_date
+            - state
+
+  - name: mart_fraud_by_category
+    description: "Fraud analysis aggregated by transaction category"
+    columns:
+      - name: category
+        description: "Transaction category"
+        data_tests:
+          - not_null
+          - unique
+      - name: total_transactions
+        description: "Total number of transactions"
+        data_tests:
+          - not_null
+      - name: fraud_rate
+        description: "Fraud rate percentage"
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+
+  - name: mart_fraud_by_state
+    description: "Geographic fraud analysis by US state"
+    columns:
+      - name: state
+        description: "US state code"
+        data_tests:
+          - not_null
+          - unique
+      - name: fraud_rate
+        description: "Fraud rate percentage"
+      - name: risk_level
+        description: "Risk level classification"
+        data_tests:
+          - accepted_values:
+              values: ['HIGH', 'MEDIUM', 'LOW']
+
+  - name: mart_customer_risk_profile
+    description: "Customer risk profiling and segmentation"
+    columns:
+      - name: customer_name
+        description: "Full customer name"
+        data_tests:
+          - not_null
+      - name: fraud_rate
+        description: "Customer fraud rate percentage"
+      - name: risk_level
+        description: "Risk level classification"
+        data_tests:
+          - accepted_values:
+              values: ['HIGH', 'MEDIUM', 'LOW']
+      - name: total_transactions
+        description: "Total customer transactions"
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+
+  - name: mart_hourly_fraud_pattern
+    description: "Temporal fraud patterns by day of week and hour"
+    columns:
+      - name: day_of_week
+        description: "Day of week (1-7)"
+        data_tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+              max_value: 7
+      - name: hour_of_day
+        description: "Hour of day (0-23)"
+        data_tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 23
+      - name: day_name
+        description: "Day name"
+        data_tests:
+          - accepted_values:
+              values: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+      - name: time_of_day
+        description: "Time period classification"
+        data_tests:
+          - accepted_values:
+              values: ['Night', 'Morning', 'Afternoon', 'Evening']
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - day_of_week
+            - hour_of_day
+
+  - name: mart_merchant_analytics
+    description: "Merchant performance and risk analytics"
+    columns:
+      - name: merchant
+        description: "Merchant name"
+        data_tests:
+          - not_null
+          - unique
+      - name: total_revenue
+        description: "Total merchant revenue"
+        data_tests:
+          - not_null
+      - name: risk_level
+        description: "Risk level classification"
+        data_tests:
+          - accepted_values:
+              values: ['HIGH', 'MEDIUM', 'LOW']
+      - name: is_suspicious
+        description: "Suspicious merchant flag"
+        data_tests:
+          - accepted_values:
+              values: [0, 1]

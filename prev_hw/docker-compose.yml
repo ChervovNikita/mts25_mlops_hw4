@@ -1,0 +1,125 @@
+version: '3.8'
+
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:latest
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    healthcheck:
+      test: echo srvr | nc zookeeper 2181 || exit 1
+      start_period: 10s
+      retries: 20
+      interval: 10s
+    networks:
+      - kafka-network
+
+  kafka:
+    image: confluentinc/cp-kafka:7.8.0
+    depends_on:
+      - zookeeper
+    ports:
+      - '9092:9092'
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+      KAFKA_JMX_PORT: 9101
+      KAFKA_JMX_HOSTNAME: localhost
+    healthcheck:
+      test: nc -z localhost 9092 || exit -1
+      start_period: 15s
+      interval: 5s
+      timeout: 10s
+      retries: 10
+    networks:
+      - kafka-network
+
+  akhq:
+    image: tchiotludo/akhq
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      AKHQ_CONFIGURATION: |
+        akhq:
+          connections:
+            docker-kafka-server:
+              properties:
+                bootstrap.servers: "kafka:29092"
+    networks:
+      - kafka-network
+
+  clickhouse:
+    image: clickhouse/clickhouse-server
+    container_name: clickhouse
+    hostname: clickhouse
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - "./clickhouse_data:/var/lib/clickhouse"
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    environment:
+      CLICKHOUSE_USER: click
+      CLICKHOUSE_PASSWORD: click
+    networks:
+      - kafka-network
+
+  load_to_kafka:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: load_to_kafka
+    depends_on:
+      kafka:
+        condition: service_healthy
+    volumes:
+      - "./train.csv:/data/train.csv"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:29092"
+      KAFKA_TOPIC: "transactions"
+      CSV_FILE: "/data/train.csv"
+      PYTHONUNBUFFERED: "1"
+    networks:
+      - kafka-network
+    restart: "no"
+
+  dbt:
+    image: python:3.11-slim
+    container_name: dbt
+    working_dir: /dbt
+    volumes:
+      - "../dbt:/dbt"
+    environment:
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: "8123"
+      CLICKHOUSE_USER: click
+      CLICKHOUSE_PASSWORD: click
+    depends_on:
+      - clickhouse
+    networks:
+      - kafka-network
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        pip install -q dbt-core dbt-clickhouse && \
+        dbt deps && \
+        dbt run && \
+        dbt test
+
+networks:
+  kafka-network:
+    driver: bridge
+
+volumes:
+  clickhouse_data:

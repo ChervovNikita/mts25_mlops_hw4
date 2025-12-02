@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: stg_transactions
+    description: "Cleaned and normalized transaction data"
+    columns:
+      - name: transaction_time
+        description: "Transaction timestamp"
+        data_tests:
+          - not_null
+      - name: transaction_date
+        description: "Transaction date"
+        data_tests:
+          - not_null
+      - name: day_of_week
+        description: "Day of week (1=Monday, 7=Sunday)"
+        data_tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+              max_value: 7
+      - name: hour_of_day
+        description: "Hour of day (0-23)"
+        data_tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 23
+      - name: merchant
+        description: "Merchant name"
+        data_tests:
+          - not_null
+      - name: category
+        description: "Transaction category"
+        data_tests:
+          - not_null
+      - name: amount
+        description: "Transaction amount in USD"
+        data_tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: amount_bucket
+        description: "Amount segment (micro/small/medium/large/xlarge)"
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['micro', 'small', 'medium', 'large', 'xlarge']
+      - name: customer_name
+        description: "Full customer name"
+      - name: gender
+        description: "Customer gender"
+        data_tests:
+          - accepted_values:
+              values: ['M', 'F']
+      - name: city
+        description: "Customer city"
+      - name: state
+        description: "US state code"
+        data_tests:
+          - not_null
+      - name: occupation
+        description: "Customer occupation"
+      - name: is_fraud
+        description: "Fraud indicator (0 or 1)"
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1]

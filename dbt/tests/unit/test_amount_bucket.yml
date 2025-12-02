@@ -1,0 +1,55 @@
+unit_tests:
+  - name: test_amount_bucket_micro
+    description: "Test that amounts under 50 are classified as micro"
+    model: stg_transactions
+    given:
+      - input: source('transactions_db', 'transactions')
+        rows:
+          - {transaction_time: '2024-01-01 10:00:00', merch: 'Test Store', cat_id: 'grocery', amount: 25.0, name_1: 'John', name_2: 'Doe', gender: 'M', street: '123 Main St', one_city: 'LA', us_state: 'CA', post_code: '90001', lat: 34.0, lon: -118.0, population_city: 1000, jobs: 'Engineer', merchant_lat: 34.1, merchant_lon: -118.1, target: 0}
+    expect:
+      rows:
+        - {amount_bucket: 'micro'}
+
+  - name: test_amount_bucket_small
+    description: "Test that amounts 50-199 are classified as small"
+    model: stg_transactions
+    given:
+      - input: source('transactions_db', 'transactions')
+        rows:
+          - {transaction_time: '2024-01-01 10:00:00', merch: 'Test Store', cat_id: 'grocery', amount: 100.0, name_1: 'John', name_2: 'Doe', gender: 'M', street: '123 Main St', one_city: 'LA', us_state: 'CA', post_code: '90001', lat: 34.0, lon: -118.0, population_city: 1000, jobs: 'Engineer', merchant_lat: 34.1, merchant_lon: -118.1, target: 0}
+    expect:
+      rows:
+        - {amount_bucket: 'small'}
+
+  - name: test_amount_bucket_medium
+    description: "Test that amounts 200-499 are classified as medium"
+    model: stg_transactions
+    given:
+      - input: source('transactions_db', 'transactions')
+        rows:
+          - {transaction_time: '2024-01-01 10:00:00', merch: 'Test Store', cat_id: 'grocery', amount: 350.0, name_1: 'John', name_2: 'Doe', gender: 'M', street: '123 Main St', one_city: 'LA', us_state: 'CA', post_code: '90001', lat: 34.0, lon: -118.0, population_city: 1000, jobs: 'Engineer', merchant_lat: 34.1, merchant_lon: -118.1, target: 0}
+    expect:
+      rows:
+        - {amount_bucket: 'medium'}
+
+  - name: test_amount_bucket_large
+    description: "Test that amounts 500-999 are classified as large"
+    model: stg_transactions
+    given:
+      - input: source('transactions_db', 'transactions')
+        rows:
+          - {transaction_time: '2024-01-01 10:00:00', merch: 'Test Store', cat_id: 'grocery', amount: 750.0, name_1: 'John', name_2: 'Doe', gender: 'M', street: '123 Main St', one_city: 'LA', us_state: 'CA', post_code: '90001', lat: 34.0, lon: -118.0, population_city: 1000, jobs: 'Engineer', merchant_lat: 34.1, merchant_lon: -118.1, target: 0}
+    expect:
+      rows:
+        - {amount_bucket: 'large'}
+
+  - name: test_amount_bucket_xlarge
+    description: "Test that amounts 1000+ are classified as xlarge"
+    model: stg_transactions
+    given:
+      - input: source('transactions_db', 'transactions')
+        rows:
+          - {transaction_time: '2024-01-01 10:00:00', merch: 'Test Store', cat_id: 'grocery', amount: 1500.0, name_1: 'John', name_2: 'Doe', gender: 'M', street: '123 Main St', one_city: 'LA', us_state: 'CA', post_code: '90001', lat: 34.0, lon: -118.0, population_city: 1000, jobs: 'Engineer', merchant_lat: 34.1, merchant_lon: -118.1, target: 0}
+    expect:
+      rows:
+        - {amount_bucket: 'xlarge'}
